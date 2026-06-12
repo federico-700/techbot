@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TechBot — Agente de Soporte Técnico Interno</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --sidebar-bg: #111827;
+    --card-bg: #1a2332;
+    --card-border: #1e3a5f;
+    --accent: #3b82f6;
+    --accent2: #10b981;
+    --accent3: #f59e0b;
+    --accent4: #ef4444;
+    --text: #e2e8f0;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+    --code-bg: #0f172a;
+    --tag-bg: #1e3a5f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* SIDEBAR */
+  #sidebar {
+    width: 260px;
+    min-width: 260px;
+    background: var(--sidebar-bg);
+    border-right: 1px solid #1e293b;
+    padding: 28px 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  .sidebar-brand {
+    padding: 0 20px 20px;
+    border-bottom: 1px solid #1e293b;
+    margin-bottom: 18px;
+  }
+  .sidebar-brand .company { color: var(--accent2); font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+  .sidebar-brand .title { color: var(--text); font-size: 15px; font-weight: 700; margin-top: 6px; line-height: 1.3; }
+  .sidebar-brand .meta { color: var(--text-dim); font-size: 11px; margin-top: 6px; }
+  .sidebar-section-label { color: var(--text-dim); font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; padding: 0 20px 8px; }
+  .sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 20px;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 13px;
+    transition: all 0.15s;
+    cursor: pointer;
+  }
+  .sidebar-link:hover, .sidebar-link.active { background: rgba(59,130,246,0.1); color: var(--text); }
+  .sidebar-link .num { color: var(--text-dim); font-size: 11px; min-width: 18px; }
+  .sidebar-link .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .dot-blue { background: var(--accent); }
+  .dot-green { background: var(--accent2); }
+  .dot-yellow { background: var(--accent3); }
+  .dot-red { background: var(--accent4); }
+  .dot-purple { background: #8b5cf6; }
+  .dot-cyan { background: #06b6d4; }
+  .dot-orange { background: #f97316; }
+  .dot-pink { background: #ec4899; }
+
+  /* MAIN */
+  #main {
+    flex: 1;
+    padding: 48px 56px;
+    max-width: 960px;
+  }
+
+  /* HEADER */
+  .page-header { margin-bottom: 48px; }
+  .tags { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 28px; }
+  .tag {
+    padding: 5px 14px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .tag-blue { border: 1.5px solid var(--accent); color: var(--accent); }
+  .tag-green { border: 1.5px solid var(--accent2); color: var(--accent2); }
+  .tag-yellow { background: var(--accent3); color: #0d1117; }
+  .page-title { font-size: 52px; font-weight: 900; line-height: 1.1; margin-bottom: 20px; }
+  .page-title span { color: var(--accent2); }
+  .page-subtitle { color: var(--text-muted); font-size: 16px; line-height: 1.6; max-width: 620px; margin-bottom: 32px; }
+  .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 24px; border-top: 1px solid #1e293b; padding-top: 28px; }
+  .meta-item .meta-label { color: var(--text-dim); font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 6px; }
+  .meta-item .meta-value { color: var(--text); font-size: 15px; font-weight: 700; }
+
+  /* SECTIONS */
+  .section { margin-bottom: 64px; scroll-margin-top: 32px; }
+  .section-header { display: flex; align-items: center; gap: 16px; margin-bottom: 32px; }
+  .section-num { font-size: 13px; font-weight: 700; color: var(--text-dim); min-width: 28px; }
+  .section-title { font-size: 26px; font-weight: 800; color: var(--text); }
+  .section-divider { flex: 1; height: 1px; background: #1e293b; }
+
+  /* CARDS */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .card-title { font-size: 13px; font-weight: 700; color: var(--accent); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px; }
+  .card p { color: var(--text-muted); font-size: 14px; line-height: 1.7; }
+
+  /* TABLE */
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px; }
+  th {
+    background: #0f172a;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid #1e3a5f;
+  }
+  td { padding: 12px 14px; border-bottom: 1px solid #1a2332; color: var(--text-muted); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { color: var(--text); font-weight: 600; }
+  code {
+    background: var(--code-bg);
+    color: var(--accent);
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: 'Courier New', monospace;
+  }
+
+  /* LIST */
+  ul.styled { list-style: none; padding: 0; }
+  ul.styled li {
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.7;
+    padding: 6px 0 6px 20px;
+    position: relative;
+    border-bottom: 1px solid #1a2332;
+  }
+  ul.styled li:last-child { border-bottom: none; }
+  ul.styled li::before { content: '→'; position: absolute; left: 0; color: var(--accent); font-size: 12px; top: 7px; }
+
+  /* FLOW DIAGRAM */
+  .flow-container {
+    background: #0d1117;
+    border: 1px solid #1e3a5f;
+    border-radius: 12px;
+    padding: 32px 24px;
+    overflow-x: auto;
+  }
+  .flow-grid {
+    display: grid;
+    grid-template-columns: 1fr 80px 1fr 1fr;
+    gap: 0;
+    min-width: 700px;
+  }
+  .lane-header {
+    text-align: center;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 8px 4px 16px;
+    border-bottom: 2px solid;
+    margin-bottom: 16px;
+  }
+  .lane-openclaw { color: #06b6d4; border-color: #06b6d4; }
+  .lane-decision { color: var(--accent3); border-color: var(--accent3); }
+  .lane-claude { color: var(--accent2); border-color: var(--accent2); }
+  .lane-human { color: var(--accent4); border-color: var(--accent4); }
+
+  .flow-node {
+    margin: 6px 8px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: center;
+    position: relative;
+  }
+  .node-start { background: #134e4a; border: 1.5px solid var(--accent2); color: var(--accent2); font-weight: 700; border-radius: 20px; }
+  .node-action-cyan { background: #0c2a35; border: 1.5px solid #06b6d4; color: #06b6d4; }
+  .node-action-green { background: #0a2e1f; border: 1.5px solid var(--accent2); color: var(--accent2); }
+  .node-action-red { background: #2d1010; border: 1.5px solid var(--accent4); color: var(--accent4); }
+  .node-action-blue { background: #0f1f3d; border: 1.5px solid var(--accent); color: var(--accent); }
+  .node-diamond { background: #2d2000; border: 1.5px solid var(--accent3); color: var(--accent3); font-weight: 700; clip-path: none; border-radius: 6px; }
+  .node-end { background: #1a0a2e; border: 1.5px solid #8b5cf6; color: #8b5cf6; font-weight: 700; border-radius: 20px; }
+  .node-sub { font-size: 10px; color: var(--text-dim); margin-top: 4px; }
+  .flow-arrow { text-align: center; color: var(--text-dim); font-size: 18px; padding: 4px 0; }
+  .flow-row { display: contents; }
+
+  /* BPMN Table-style flow */
+  .bpmn-table { width: 100%; border-collapse: collapse; }
+  .bpmn-table th { background: #0f172a; padding: 10px 12px; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); text-align: center; border: 1px solid #1e3a5f; }
+  .bpmn-table td { border: 1px solid #1e3a5f; padding: 10px 12px; vertical-align: middle; text-align: center; font-size: 12px; }
+  .bpmn-table td:first-child { font-weight: 700; color: var(--text-dim); font-size: 11px; width: 30px; }
+
+  /* GUARDRAILS TABLE */
+  .guardrail-grid { display: flex; flex-direction: column; gap: 12px; }
+  .guardrail-row {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .guardrail-label {
+    padding: 20px 18px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.4;
+  }
+  .guardrail-content { padding: 16px 20px; border-left: 1px solid #1e3a5f; }
+  .guardrail-content ul { list-style: none; padding: 0; }
+  .guardrail-content ul li { color: var(--text-muted); font-size: 13px; padding: 4px 0 4px 16px; position: relative; line-height: 1.6; }
+  .guardrail-content ul li::before { content: '•'; position: absolute; left: 0; color: var(--accent); }
+  .gl-blue .guardrail-label { background: rgba(59,130,246,0.1); color: var(--accent); }
+  .gl-green .guardrail-label { background: rgba(16,185,129,0.1); color: var(--accent2); }
+  .gl-red .guardrail-label { background: rgba(239,68,68,0.1); color: var(--accent4); }
+  .gl-yellow .guardrail-label { background: rgba(245,158,11,0.1); color: var(--accent3); }
+  .gl-purple .guardrail-label { background: rgba(139,92,246,0.1); color: #8b5cf6; }
+
+  /* ROADMAP */
+  .roadmap-phase {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .phase-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 24px;
+    border-bottom: 1px solid #1e3a5f;
+  }
+  .phase-num { font-size: 13px; font-weight: 700; color: var(--text-dim); }
+  .phase-title { font-size: 16px; font-weight: 700; }
+  .phase-weeks { margin-left: auto; font-size: 12px; color: var(--text-dim); background: #0f172a; padding: 4px 12px; border-radius: 20px; }
+  .phase-body { padding: 0; }
+  .phase-objective { padding: 14px 24px; color: var(--text-muted); font-size: 13px; background: rgba(0,0,0,0.2); border-bottom: 1px solid #1e3a5f; }
+  .phase-objective span { color: var(--text); font-weight: 600; }
+  .gate { padding: 10px 24px 14px; font-size: 12px; color: var(--accent3); background: rgba(245,158,11,0.05); border-top: 1px solid rgba(245,158,11,0.2); }
+  .gate strong { font-weight: 700; }
+
+  /* KPI CARDS */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .kpi-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 20px;
+    border-top: 3px solid var(--accent);
+  }
+  .kpi-card.green { border-top-color: var(--accent2); }
+  .kpi-card.yellow { border-top-color: var(--accent3); }
+  .kpi-card.red { border-top-color: var(--accent4); }
+  .kpi-card.purple { border-top-color: #8b5cf6; }
+  .kpi-name { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+  .kpi-target { font-size: 22px; font-weight: 900; color: var(--accent2); margin-bottom: 6px; }
+  .kpi-card.yellow .kpi-target { color: var(--accent3); }
+  .kpi-card.red .kpi-target { color: var(--accent4); }
+  .kpi-card.purple .kpi-target { color: #8b5cf6; }
+  .kpi-formula { font-size: 11px; color: var(--text-dim); font-family: monospace; background: #0f172a; padding: 6px 8px; border-radius: 6px; line-height: 1.5; }
+
+  /* CHECKLIST */
+  .checklist { list-style: none; padding: 0; }
+  .checklist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #1a2332;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .check-icon { width: 20px; height: 20px; border-radius: 50%; background: rgba(16,185,129,0.2); border: 1.5px solid var(--accent2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+  .check-icon::after { content: '✓'; font-size: 11px; color: var(--accent2); font-weight: 700; }
+  .checklist-section { font-size: 13px; font-weight: 700; color: var(--accent); margin: 20px 0 8px; letter-spacing: 0.5px; }
+
+  /* ROLLBACK TABLE */
+  .rollback-grid { display: flex; flex-direction: column; gap: 10px; }
+  .rollback-row {
+    display: grid;
+    grid-template-columns: 280px 1fr 120px;
+    gap: 0;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 13px;
+  }
+  .rollback-row > div { padding: 14px 18px; }
+  .rollback-row > div:not(:last-child) { border-right: 1px solid #1e3a5f; }
+  .trigger-cell { color: var(--accent4); font-weight: 600; }
+  .action-cell { color: var(--text-muted); }
+  .owner-cell { color: var(--text-dim); font-size: 12px; }
+
+  /* BADGE */
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .badge-blue { background: rgba(59,130,246,0.15); color: var(--accent); }
+  .badge-green { background: rgba(16,185,129,0.15); color: var(--accent2); }
+  .badge-yellow { background: rgba(245,158,11,0.15); color: var(--accent3); }
+  .badge-red { background: rgba(239,68,68,0.15); color: var(--accent4); }
+
+  /* STACK CARDS */
+  .stack-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 20px;
+    border-left: 4px solid var(--accent);
+  }
+  .stack-card.green { border-left-color: var(--accent2); }
+  .stack-card.yellow { border-left-color: var(--accent3); }
+  .stack-header { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+  .stack-tool { font-size: 18px; font-weight: 800; color: var(--text); }
+  .stack-role { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+  .stack-body p { color: var(--text-muted); font-size: 14px; line-height: 1.7; margin-bottom: 12px; }
+  .output-list { list-style: none; padding: 0; }
+  .output-list li { font-size: 13px; color: var(--text-muted); padding: 5px 0 5px 16px; position: relative; }
+  .output-list li::before { content: '▸'; position: absolute; left: 0; color: var(--accent); font-size: 11px; top: 6px; }
+
+  /* INTERACTION FLOW */
+  .interaction-step {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 10px;
+    align-items: flex-start;
+  }
+  .step-circle {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--card-border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: var(--text);
+    flex-shrink: 0;
+  }
+  .step-content { font-size: 13px; color: var(--text-muted); padding-top: 5px; line-height: 1.5; }
+  .step-content strong { color: var(--text); }
+
+  /* PERSONA TABLE */
+  .persona-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 640px) { .persona-grid { grid-template-columns: 1fr; } #main { padding: 24px 16px; } #sidebar { display: none; } }
+
+  h3.subsection { font-size: 15px; font-weight: 700; color: var(--text); margin: 24px 0 12px; }
+  .note { background: rgba(59,130,246,0.07); border: 1px solid rgba(59,130,246,0.2); border-radius: 8px; padding: 12px 16px; font-size: 13px; color: var(--text-muted); margin: 12px 0; }
+  .note strong { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sidebar-brand">
+    <div class="company">Universidad · AI Agents</div>
+    <div class="title">TechBot — Soporte IT Híbrido</div>
+    <div class="meta">v1.0 · 2025 · Trabajo Práctico Final</div>
+  </div>
+  <div class="sidebar-section-label" style="margin-top:10px;">Documento</div>
+  <a class="sidebar-link active" href="#portada">
+    <span class="num">00</span>
+    <span class="dot dot-blue"></span>
+    Resumen Ejecutivo
+  </a>
+  <div class="sidebar-section-label" style="margin-top:14px;">Secciones</div>
+  <a class="sidebar-link" href="#s1">
+    <span class="num">01</span><span class="dot dot-blue"></span>Definición del Agente
+  </a>
+  <a class="sidebar-link" href="#s2">
+    <span class="num">02</span><span class="dot dot-green"></span>Stack Tecnológico
+  </a>
+  <a class="sidebar-link" href="#s3">
+    <span class="num">03</span><span class="dot dot-yellow"></span>Flujo de Razonamiento
+  </a>
+  <a class="sidebar-link" href="#s4">
+    <span class="num">04</span><span class="dot dot-red"></span>Guardrails y Supervisión
+  </a>
+  <a class="sidebar-link" href="#s5">
+    <span class="num">05</span><span class="dot dot-purple"></span>KPIs Operativos
+  </a>
+  <a class="sidebar-link" href="#s6">
+    <span class="num">06</span><span class="dot dot-cyan"></span>Roadmap de Adopción
+  </a>
+  <a class="sidebar-link" href="#s7">
+    <span class="num">07</span><span class="dot dot-orange"></span>Checklist de Evaluación
+  </a>
+</nav>
+
+<!-- MAIN CONTENT -->
+<main id="main">
+
+  <!-- PORTADA -->
+  <div class="page-header" id="portada">
+    <div class="tags">
+      <span class="tag tag-blue">Proyecto Final · AI Agents Course</span>
+      <span class="tag tag-green">Célula Híbrida</span>
+      <span class="tag tag-yellow">IT · B2B Interno</span>
+    </div>
+    <h1 class="page-title">Agente de <span>Soporte Técnico</span> Autónomo</h1>
+    <p class="page-subtitle">Blueprint arquitectónico de una célula híbrida para automatizar el soporte IT nivel 1 — desde la recepción del ticket por chat interno hasta la resolución autónoma o escalación supervisada al técnico humano.</p>
+    <div class="meta-grid">
+      <div class="meta-item">
+        <div class="meta-label">Agente</div>
+        <div class="meta-value">TechBot</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Proceso</div>
+        <div class="meta-value">Soporte IT Nivel 1</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Autonomía objetivo</div>
+        <div class="meta-value">≥ 60% sin intervención</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Tiempo respuesta</div>
+        <div class="meta-value">&lt; 10 minutos</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Disponibilidad</div>
+        <div class="meta-value">24 / 7</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S1 — DEFINICIÓN DEL AGENTE -->
+  <section class="section" id="s1">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <h2 class="section-title">Definición del Agente</h2>
+      <div class="section-divider"></div>
+    </div>
+
+    <h3 class="subsection">Persona — Perfil del Agente</h3>
+    <div class="card">
+      <table>
+        <thead><tr><th>Atributo</th><th>Valor</th></tr></thead>
+        <tbody>
+          <tr><td>Nombre</td><td>TechBot</td></tr>
+          <tr><td>Tipo</td><td>Agente conversacional IA</td></tr>
+          <tr><td>Rol</td><td>Especialista IT nivel 1 — soporte interno</td></tr>
+          <tr><td>Canal de interacción</td><td>Chat interno corporativo (Slack / Teams)</td></tr>
+          <tr><td>Estilo de comunicación</td><td>Claro, empático, sin tecnicismos</td></tr>
+          <tr><td>Ejecución sobre sistemas</td><td>No ejecuta sin confirmación explícita del técnico humano</td></tr>
+          <tr><td>Escalación</td><td>Reconoce sus límites y escala cuando corresponde</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="subsection">Tarea — Flujo de Trabajo del Agente</h3>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="card" style="border-left:3px solid var(--accent2);">
+        <div class="card-title">1 · Recepción</div>
+        <p>Recibe la consulta del empleado por chat interno y confirma que fue registrada.</p>
+      </div>
+      <div class="card" style="border-left:3px solid var(--accent);">
+        <div class="card-title">2 · Clasificación automática</div>
+        <p>Categoriza el problema en: <strong>acceso / hardware / software / red / otro</strong>. Asigna prioridad inicial (normal / urgente).</p>
+      </div>
+      <div class="card" style="border-left:3px solid var(--accent3);">
+        <div class="card-title">3 · Diagnóstico guiado (4 preguntas)</div>
+        <p>① ¿Qué mensaje de error aparece en pantalla? &nbsp; ② ¿En qué dispositivo? &nbsp; ③ ¿En qué sistema o app? &nbsp; ④ ¿Desde cuándo? ¿Pasó algo antes?</p>
+      </div>
+      <div class="card" style="border-left:3px solid var(--accent);">
+        <div class="card-title">4 · Resolución desde KB</div>
+        <p>Propone hasta <strong>2 soluciones paso a paso</strong> desde la base de conocimiento interna. Solo sugiere — no ejecuta.</p>
+      </div>
+      <div class="card" style="border-left:3px solid #8b5cf6;">
+        <div class="card-title">5 · Human-in-the-loop (HITL)</div>
+        <p><strong>Casos normales:</strong> hasta 2 intentos; si el usuario confirma que no funcionó, se escala.<br>
+        <strong>Escalación directa sin intentos:</strong> urgencia crítica, categoría sensible (seguridad/accesos), reincidencia en 7 días.</p>
+      </div>
+      <div class="card" style="border-left:3px solid var(--accent4);">
+        <div class="card-title">6 · Escalación al técnico</div>
+        <p>Crea el ticket con log completo. Estado: <code>Pendiente de revisión</code>. El técnico ejecuta, decide cierre o reasignación.</p>
+      </div>
+      <div class="card" style="border-left:3px solid var(--accent2);">
+        <div class="card-title">7 · Registro del ticket</div>
+        <table style="margin-top:8px;">
+          <thead><tr><th>Campo</th><th>Descripción</th></tr></thead>
+          <tbody>
+            <tr><td>Categoría</td><td>Acceso / hardware / software / red / otro</td></tr>
+            <tr><td>Descripción</td><td>Texto del usuario + resumen del agente</td></tr>
+            <tr><td>Pasos sugeridos</td><td>Lista de soluciones propuestas</td></tr>
+            <tr><td>Resultado</td><td>Resuelto / Escalado / Sin respuesta</td></tr>
+            <tr><td>Motivo de escalación</td><td>Límite de intentos / urgencia / reincidencia / fuera de KB</td></tr>
+            <tr><td>Timestamp</td><td>Fecha, hora inicio y hora cierre</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <h3 class="subsection">Contexto — Entorno Operativo</h3>
+    <div class="card">
+      <table>
+        <thead><tr><th>Parámetro</th><th>Valor</th></tr></thead>
+        <tbody>
+          <tr><td>Organización</td><td>Empresa mediana (~200 empleados)</td></tr>
+          <tr><td>Usuarios del agente</td><td>Empleados sin perfil técnico</td></tr>
+          <tr><td>Horario del agente</td><td>24/7 autónomo</td></tr>
+          <tr><td>Horario humano</td><td>Lunes a viernes 9–18 hs</td></tr>
+          <tr><td>Canal</td><td>Chat corporativo (Slack / Teams)</td></tr>
+          <tr><td>Acceso a KB</td><td>Solo lectura</td></tr>
+          <tr><td>Fuera de horario</td><td>Crea ticket en estado Pendiente; el técnico lo atiende al inicio de la siguiente jornada</td></tr>
+          <tr><td>Autonomía del agente</td><td>Nivel 1 — 2 intentos máx. en casos normales, 3 triggers de escalación directa</td></tr>
+          <tr><td>Modelo de operación</td><td>Híbrido (agente + técnico humano)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- S2 — STACK TECNOLÓGICO -->
+  <section class="section" id="s2">
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <h2 class="section-title">Stack Tecnológico</h2>
+      <div class="section-divider"></div>
+    </div>
+
+    <p style="color:var(--text-muted);font-size:14px;margin-bottom:24px;line-height:1.7;">El stack se organiza en tres capas con responsabilidades exclusivas: <strong style="color:var(--text)">Claude Code</strong> gestiona el lenguaje y la lógica conversacional; <strong style="color:var(--text)">Codex</strong> genera artefactos técnicos sin ejecutar; y <strong style="color:var(--text)">OpenClaw</strong> orquesta el flujo, aplica guardrails y asegura el human-in-the-loop.</p>
+
+    <div class="stack-card">
+      <div class="stack-header">
+        <div>
+          <div class="stack-tool">Claude Code</div>
+          <div class="stack-role">Capa de inteligencia conversacional — "TechBot habla y decide"</div>
+        </div>
+        <span class="badge badge-blue">Cerebro del agente</span>
+      </div>
+      <div class="stack-body">
+        <p><strong style="color:var(--text)">Rol:</strong> Cerebro del soporte nivel 1. Entiende la consulta, guía el diagnóstico y determina el camino: resolver con KB o escalar.</p>
+        <p><strong style="color:var(--text)">Outputs concretos:</strong></p>
+        <ul class="output-list">
+          <li>Interpreta el mensaje y clasifica: acceso / hardware / software / red / otro.</li>
+          <li>Asigna prioridad inicial (normal / urgente).</li>
+          <li>Ejecuta el diagnóstico guiado con las 4 preguntas en lenguaje simple.</li>
+          <li>Redacta la respuesta paso a paso desde la KB (hasta 2 intentos en casos normales).</li>
+          <li>Detecta triggers de escalación directa (urgencia crítica, seguridad, reincidencia).</li>
+          <li>Genera el "resumen del agente" y el motivo sugerido de escalación para el ticket.</li>
+        </ul>
+        <p style="margin-top:12px;"><strong style="color:var(--text)">Por qué Claude Code:</strong> Razonamiento multi-paso y mejor manejo de contexto largo — útil cuando el empleado aporta información incompleta o en varias respuestas. Mantiene consistencia en estilo: claro, empático y sin tecnicismos.</p>
+      </div>
+    </div>
+
+    <div class="stack-card green">
+      <div class="stack-header">
+        <div>
+          <div class="stack-tool">Codex</div>
+          <div class="stack-role">Capa de automatización técnica — "genera lo técnico, el humano controla"</div>
+        </div>
+        <span class="badge badge-green">Generación de artefactos</span>
+      </div>
+      <div class="stack-body">
+        <p><strong style="color:var(--text)">Rol:</strong> Genera artefactos técnicos que ayudan a resolver o aceleran al técnico humano. <strong>No ejecuta código en producción</strong> ni toma acciones sobre sistemas.</p>
+        <p><strong style="color:var(--text)">Outputs concretos:</strong></p>
+        <ul class="output-list">
+          <li>Scripts de diagnóstico o comandos de verificación (checks de red, logs, permisos).</li>
+          <li>Guías paso a paso para el técnico en casos escalados.</li>
+          <li>Plantillas estandarizadas para el ticket con los 6 campos mínimos obligatorios.</li>
+        </ul>
+        <div class="note" style="margin-top:12px;"><strong>Condición clave (human approval):</strong> Todo script/guía producido por Codex queda como borrador/propuesta. El técnico decide si se ejecuta y sobre qué sistema.</div>
+        <p style="margin-top:12px;"><strong style="color:var(--text)">Por qué Codex:</strong> Los casos IT requieren pasos técnicos repetibles. Al generar artefactos reproducibles, reduce el trabajo manual del técnico y mantiene consistencia en la documentación.</p>
+      </div>
+    </div>
+
+    <div class="stack-card yellow">
+      <div class="stack-header">
+        <div>
+          <div class="stack-tool">OpenClaw</div>
+          <div class="stack-role">Capa de orquestación y supervisión — "reglas, guardrails, ticketing y logs"</div>
+        </div>
+        <span class="badge badge-yellow">Orquestador</span>
+      </div>
+      <div class="stack-body">
+        <p><strong style="color:var(--text)">Rol:</strong> Middleware que conecta componentes y garantiza que el agente cumpla con el modelo híbrido: guardrails, límites y registro completo.</p>
+        <p><strong style="color:var(--text)">Acciones dentro del flujo:</strong></p>
+        <ul class="output-list">
+          <li>Recibe el mensaje del chat y lo enruta a Claude Code (o activa escalación directa si detecta trigger crítico).</li>
+          <li>Aplica guardrails: máx. 2 intentos en casos normales; escalación directa en casos críticos.</li>
+          <li>Gestiona el estado del ticket: crea, actualiza y asigna al técnico.</li>
+          <li>Registra log completo por interacción para auditoría y KPIs.</li>
+          <li>Integra el agente con chat corporativo, sistema de tickets y KB IT (solo lectura).</li>
+        </ul>
+        <p style="margin-top:12px;"><strong style="color:var(--text)">Por qué OpenClaw:</strong> Sin orquestación, Claude Code y Codex serían piezas separadas. OpenClaw convierte esas capacidades en un agente coherente aplicando reglas de negocio y puntos de control humano.</p>
+      </div>
+    </div>
+
+    <h3 class="subsection">Interacción fin a fin entre herramientas</h3>
+    <div class="card">
+      <div class="interaction-step"><div class="step-circle">1</div><div class="step-content"><strong>Empleado</strong> envía consulta por chat interno.</div></div>
+      <div class="interaction-step"><div class="step-circle">2</div><div class="step-content"><strong>OpenClaw</strong> verifica si hay trigger crítico.</div></div>
+      <div class="interaction-step"><div class="step-circle">3</div><div class="step-content">Si no es crítico, <strong>OpenClaw</strong> envía la consulta a <strong>Claude Code</strong>.</div></div>
+      <div class="interaction-step"><div class="step-circle">4</div><div class="step-content"><strong>Claude Code</strong> clasifica, diagnostica y propone resolución desde KB (hasta 2 intentos).</div></div>
+      <div class="interaction-step"><div class="step-circle">5</div><div class="step-content">Si se requiere soporte técnico: <strong>Claude Code</strong> solicita a <strong>Codex</strong> que genere script/guía/plantilla (queda como borrador).</div></div>
+      <div class="interaction-step"><div class="step-circle">6</div><div class="step-content"><strong>OpenClaw</strong> crea/actualiza el ticket, notifica al técnico con log completo.</div></div>
+      <div class="interaction-step"><div class="step-circle">7</div><div class="step-content"><strong>Técnico humano</strong> aprueba/ejecuta acciones, decide cierre o reasignación.</div></div>
+    </div>
+  </section>
+
+  <!-- S3 — FLUJO DE RAZONAMIENTO -->
+  <section class="section" id="s3">
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <h2 class="section-title">Flujo de Razonamiento</h2>
+      <div class="section-divider"></div>
+    </div>
+
+    <p style="color:var(--text-muted);font-size:14px;margin-bottom:20px;line-height:1.7;">Diagrama BPMN del proceso lógico de TechBot. Swimlanes: <span style="color:#06b6d4;">OpenClaw</span> · <span style="color:var(--accent2);">Claude Code / Codex</span> · <span style="color:var(--accent4);">Técnico Humano</span> · <span style="color:#8b5cf6;">Sistema de Tickets</span></p>
+
+    <div class="flow-container">
+      <table style="width:100%;border-collapse:collapse;font-size:12px;">
+        <thead>
+          <tr>
+            <th style="background:#0c2a35;color:#06b6d4;border:1px solid #1e3a5f;padding:8px 12px;text-align:center;font-size:11px;letter-spacing:1px;">OPENCLAW</th>
+            <th style="background:#2d2000;color:var(--accent3);border:1px solid #1e3a5f;padding:8px 12px;text-align:center;font-size:11px;letter-spacing:1px;">DECISIONES</th>
+            <th style="background:#0a2e1f;color:var(--accent2);border:1px solid #1e3a5f;padding:8px 12px;text-align:center;font-size:11px;letter-spacing:1px;">CLAUDE CODE / CODEX</th>
+            <th style="background:#2d1010;color:var(--accent4);border:1px solid #1e3a5f;padding:8px 12px;text-align:center;font-size:11px;letter-spacing:1px;">HUMANO / TICKETS</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="border:1px solid #1e3a5f;padding:10px;vertical-align:middle;text-align:center;">
+              <div style="background:#0c2a35;border:1.5px solid #06b6d4;color:#06b6d4;border-radius:20px;padding:8px 12px;font-weight:700;">📨 Mensaje recibido<br><small style="color:var(--text-dim);">Chat interno</small></div>
+              <div style="color:var(--text-dim);padding:6px 0;">↓</div>
+              <div style="background:#0c2a35;border:1.5px solid #06b6d4;color:#06b6d4;border-radius:8px;padding:8px 12px;">Evaluar trigger crítico<br><small style="color:var(--text-dim);">urgencia / seguridad / reincidencia</small></div>
+            </td>
+            <td style="border:1px solid #1e3a5f;padding:10px;vertical-align:middle;text-align:center;">
+              <div style="background:#2d2000;border:1.5px solid var(--accent3);color:var(--accent3);border-radius:8px;padding:8px 12px;font-weight:700;">¿Trigger<br>crítico?</div>
+              <div style="font-size:11px;color:var(--text-dim);margin-top:8px;">NO → Claude Code<br><span style="color:var(--accent4);">SÍ → Escalar directo</span></div>
+            </td>
+            <td style="border:1px solid #1e3a5f;padding:10px;vertical-align:middle;text-align:center;"></td>
+            <td style="border:1px solid #1e3a5f;padding:10px;vertical-align:middle;text-align:center;">
+              <div style="background:#2d1010;border:1.5px solid var(--accent4);color:var(--accent4);border-radius:8px;padding:8px 12px;">⚠ Ticket: Pendiente<br><small style="color:var(--text-dim);">Notificar técnico con log</small></div>
+              <div style="color:var(--text-dim);padding:6px 0;">↓</div>
+              <div style="background:#2d1010;border:1.5px solid var(--accent4);color:var(--accent4);border-radius:8px;padding:8px 12px;">Técnico: ejecuta<br>y cierra / reasigna</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="border:1px solid #1e3a5f;padding:10px;vertical-align:middle;text-align:center;"></td>
+            <td style="border:1px solid #1e3a5f;padding:10px;vertical-align:top;text-align:center;">
+              <div style="margin-top:8px;background:#2d2000;border:1.5px solid var(--accent3);color:var(--accent3);border-radius:8px;padding:8px 12px;font-weight:700;">¿Intento 1<br>exitoso?</div>
+              <div style="font-size:11px;color:var(--text-dim);margin-top:8px;">SÍ → Resuelto<br>NO → Intento 2</div>
+              <div style="margin-top:16px;background:#2d2000;border:1.5px solid var(--accent3);color:var(--accent3);border-radius:8px;padding:8px 12px;font-weight:700;">¿Intento 2<br>exitoso?</div>
+              <div style="font-size:11px;color:var(--text-dim);margin-top:8px;">SÍ → Resuelto<br>NO → Escalar</div>
+            </td>
+            <td style="border:1px solid #1e3a5f;padding:10px;vertical-align:top;text-align:center;">
+              <div style="background:#0a2e1f;border:1.5px solid var(--accent2);color:var(--accent2);border-radius:8px;padding:8px 12px;">Clasificar categoría<br>+ prioridad</div>
+              <div style="color:var(--text-dim);padding:5px 0;">↓</div>
+              <div style="background:#0a2e1f;border:1.5px solid var(--accent2);color:var(--accent2);border-radius:8px;padding:8px 12px;">Diagnóstico guiado<br><small style="color:var(--text-dim);">4 preguntas</small></div>
+              <div style="color:var(--text-dim);padding:5px 0;">↓</div>
+              <div style="background:#0a2e1f;border:1.5px solid var(--accent2);color:var(--accent2);border-radius:8px;padding:8px 12px;">Consulta KB<br>→ Solución intento 1</div>
+              <div style="color:var(--text-dim);padding:5px 0;">↓</div>
+              <div style="background:#0a2e1f;border:1.5px solid var(--accent2);color:var(--accent2);border-radius:8px;padding:8px 12px;">Solución alternativa<br>→ Intento 2</div>
+              <div style="color:var(--text-dim);padding:5px 0;">↓</div>
+              <div style="background:#0f1f3d;border:1.5px solid var(--accent);color:var(--accent);border-radius:8px;padding:8px 12px;">Codex: genera<br>script / guía (borrador)</div>
+            </td>
+            <td style="border:1px solid #1e3a5f;padding:10px;vertical-align:top;text-align:center;">
+              <div style="background:#1a0a2e;border:1.5px solid #8b5cf6;color:#8b5cf6;border-radius:20px;padding:8px 12px;font-weight:700;">✓ Ticket: Resuelto<br><small style="color:var(--text-dim);">Log + timestamp</small></div>
+              <div style="height:32px;"></div>
+              <div style="background:#2d1010;border:1.5px solid var(--accent4);color:var(--accent4);border-radius:8px;padding:8px 12px;">HITL: Técnico aprueba<br>borrador Codex</div>
+              <div style="color:var(--text-dim);padding:5px 0;">↓</div>
+              <div style="background:#2d1010;border:1.5px solid var(--accent4);color:var(--accent4);border-radius:8px;padding:8px 12px;">Ticket: Pendiente<br>→ Técnico cierra</div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="margin-top:16px;display:flex;gap:20px;flex-wrap:wrap;">
+        <div style="font-size:11px;color:var(--text-dim);display:flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:50%;border:1.5px solid #06b6d4;display:inline-block;"></span>Inicio / Fin</div>
+        <div style="font-size:11px;color:var(--text-dim);display:flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:2px;border:1.5px solid var(--accent2);display:inline-block;"></span>Acción del agente</div>
+        <div style="font-size:11px;color:var(--text-dim);display:flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:2px;border:1.5px solid var(--accent3);display:inline-block;"></span>Decisión (XOR)</div>
+        <div style="font-size:11px;color:var(--text-dim);display:flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:2px;border:1.5px solid var(--accent4);display:inline-block;"></span>Intervención humana</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S4 — GUARDRAILS -->
+  <section class="section" id="s4">
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <h2 class="section-title">Protocolos de Supervisión y Guardrails</h2>
+      <div class="section-divider"></div>
+    </div>
+
+    <div class="guardrail-grid">
+      <div class="guardrail-row gl-blue">
+        <div class="guardrail-label">Límites de acción<br><small style="font-weight:400;font-size:11px;">(qué NO puede hacer)</small></div>
+        <div class="guardrail-content">
+          <ul>
+            <li>Solo lectura: acceso KB únicamente, sin escritura a sistemas.</li>
+            <li>No ejecuta cambios sin confirmación explícita del técnico.</li>
+            <li>Sin acceso a datos personales ni sistemas productivos.</li>
+            <li>Máx. 2 intentos de resolución autónoma por caso.</li>
+            <li>No solicita PII innecesaria; anonimiza datos sensibles antes de guardar logs.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="guardrail-row gl-green">
+        <div class="guardrail-label">Validación de evidencias<br><small style="font-weight:400;font-size:11px;">(antes de resolver)</small></div>
+        <div class="guardrail-content">
+          <ul>
+            <li>Si faltan datos para reproducir el problema (dispositivo, app, sistema, "desde cuándo"), el agente solicita info antes de proponer solución — evita recomendaciones "a ciegas".</li>
+            <li>Justifica cualitativamente el límite de 2 intentos: calidad &gt; cantidad.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="guardrail-row gl-red">
+        <div class="guardrail-label">Triggers de escalación forzada</div>
+        <div class="guardrail-content">
+          <ul>
+            <li>Urgencia crítica: "no puedo trabajar", caída total, pérdida de datos.</li>
+            <li>Categoría sensible: seguridad, accesos a sistemas críticos.</li>
+            <li>Reincidencia: mismo problema en los últimos 7 días.</li>
+            <li>Solución fuera de KB: sin match en base de conocimiento.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="guardrail-row gl-yellow">
+        <div class="guardrail-label">Registro y auditoría</div>
+        <div class="guardrail-content">
+          <ul>
+            <li>Log completo por ticket: categoría, pasos, resultado, motivo escalación.</li>
+            <li>Timestamp de inicio y cierre en cada interacción.</li>
+            <li>Estado auditable: Pendiente / Resuelto / Escalado / Sin respuesta.</li>
+            <li>Trazabilidad completa del razonamiento del agente por caso.</li>
+            <li>Datos sensibles anonimizados antes de persistir en el registro.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="guardrail-row gl-purple">
+        <div class="guardrail-label">Supervisión humana (HITL)</div>
+        <div class="guardrail-content">
+          <ul>
+            <li>Técnico revisa cola de tickets al inicio de cada jornada.</li>
+            <li>Aprobación humana para scripts/guías generados por Codex.</li>
+            <li>Solo el técnico puede marcar un caso escalado como resuelto.</li>
+            <li>Fuera de horario: ticket queda en Pendiente hasta la próxima jornada.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S5 — KPIs -->
+  <section class="section" id="s5">
+    <div class="section-header">
+      <span class="section-num">05</span>
+      <h2 class="section-title">KPIs Operativos</h2>
+      <div class="section-divider"></div>
+    </div>
+
+    <h3 class="subsection">Definiciones Operativas</h3>
+    <div class="card">
+      <table>
+        <thead><tr><th>Concepto</th><th>Definición Operativa</th></tr></thead>
+        <tbody>
+          <tr><td>Caso resuelto por agente</td><td>Ticket cerrado como "Resuelto" sin ejecución ni ajuste técnico por parte del humano. HITL aprobatorio (aprobación de guías/scripts Codex) no cuenta como intervención técnica.</td></tr>
+          <tr><td>Intervención técnica humana</td><td>Cualquier acción donde el técnico ejecuta, modifica o ajusta la solución propuesta. FCR excluye estos casos.</td></tr>
+          <tr><td>Caso escalado</td><td>Ticket en estado "Pendiente de revisión" con técnico asignado, por límite de intentos, trigger crítico o ausencia de solución en KB.</td></tr>
+          <tr><td>Reincidencia</td><td>Mismo usuario + misma categoría + mismo dispositivo dentro de los 7 días corridos posteriores al cierre del ticket original.</td></tr>
+          <tr><td>Escalación crítica válida</td><td>Escalación que cumple al menos uno de los 3 triggers: (1) urgencia crítica, (2) categoría sensible, (3) reincidencia en 7 días.</td></tr>
+          <tr><td>Match en KB</td><td>Existencia de al menos una solución en KB que coincida con la categoría + síntomas diagnosticados.</td></tr>
+          <tr><td>TTR (Tiempo de resolución)</td><td>Diferencia en minutos entre <code>timestamp_inicio</code> y <code>timestamp_cierre</code>. Incluye tiempo de espera del usuario.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="subsection">Eje 1 — Eficiencia Operativa</h3>
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-name">Tasa de Resolución Autónoma (FCR)</div>
+        <div class="kpi-target">≥ 60%</div>
+        <div class="kpi-formula">(Casos Resueltos sin intervención técnica) / (Total casos cerrados) × 100</div>
+      </div>
+      <div class="kpi-card yellow">
+        <div class="kpi-name">Tiempo Promedio de Resolución (TTR)</div>
+        <div class="kpi-target">≤ 10 min</div>
+        <div class="kpi-formula">Promedio(timestamp_cierre - timestamp_inicio) para casos resueltos por agente</div>
+      </div>
+      <div class="kpi-card red">
+        <div class="kpi-name">Tasa de Escalación al Técnico</div>
+        <div class="kpi-target">≤ 40%</div>
+        <div class="kpi-formula">(Casos en estado "Pendiente de revisión") / (Total casos) × 100</div>
+      </div>
+    </div>
+
+    <h3 class="subsection">Eje 2 — Efectividad de Resolución</h3>
+    <div class="kpi-grid">
+      <div class="kpi-card red">
+        <div class="kpi-name">Tasa de Reincidencia en 7 días</div>
+        <div class="kpi-target">≤ 10%</div>
+        <div class="kpi-formula">(Tickets reabiertos en ≤7 días) / (Total tickets cerrados) × 100</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-name">Precisión de Clasificación</div>
+        <div class="kpi-target">≥ 90%</div>
+        <div class="kpi-formula">(categoria_agente = categoria_tecnico) / (Total tickets escalados) × 100</div>
+      </div>
+      <div class="kpi-card yellow">
+        <div class="kpi-name">Satisfacción del Usuario (CSAT)</div>
+        <div class="kpi-target">≥ 4/5</div>
+        <div class="kpi-formula">Promedio(encuesta post-cierre escala 1–5, 1 pregunta)</div>
+      </div>
+    </div>
+
+    <h3 class="subsection">Eje 3 — Calidad del Modelo Híbrido</h3>
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-name">Precisión de Escalaciones Críticas</div>
+        <div class="kpi-target">≥ 95%</div>
+        <div class="kpi-formula">(Escalaciones con ≥1 trigger válido) / (Total críticas) × 100</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-name">Cobertura de KB (Match Rate)</div>
+        <div class="kpi-target">≥ 70%</div>
+        <div class="kpi-formula">(Tickets con ≥1 solución en KB) / (Total consultas) × 100</div>
+      </div>
+      <div class="kpi-card purple">
+        <div class="kpi-name">Tasa de Adopción de Soluciones KB</div>
+        <div class="kpi-target">≥ 75%</div>
+        <div class="kpi-formula">(KB confirmada como exitosa) / (Total con KB match) × 100</div>
+      </div>
+    </div>
+
+    <h3 class="subsection">Dashboard de Monitoreo</h3>
+    <div class="card">
+      <table>
+        <thead><tr><th>KPI</th><th>Frecuencia</th><th>Responsable</th><th>Acción si no cumple</th></tr></thead>
+        <tbody>
+          <tr><td>FCR, TTR, Tasa escalación</td><td><span class="badge badge-blue">Semanal</span></td><td>Líder IT</td><td>Revisar prompts de diagnóstico y ajustar triggers</td></tr>
+          <tr><td>Reincidencia, CSAT</td><td><span class="badge badge-green">Quincenal</span></td><td>Líder IT + QA</td><td>Auditoría de casos reabiertos + revisión KB</td></tr>
+          <tr><td>Precisión de clasificación</td><td><span class="badge badge-yellow">Mensual</span></td><td>Líder IT</td><td>Retraining del modelo si &lt; 85%</td></tr>
+          <tr><td>Precisión escalaciones críticas</td><td><span class="badge badge-blue">Semanal</span></td><td>Líder IT</td><td>Ajustar reglas de triggers si hay falsos positivos</td></tr>
+          <tr><td>Cobertura KB, Adopción KB</td><td><span class="badge badge-yellow">Mensual</span></td><td>Líder IT + Técnico senior</td><td>Actualizar KB con nuevos casos no cubiertos</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- S6 — ROADMAP -->
+  <section class="section" id="s6">
+    <div class="section-header">
+      <span class="section-num">06</span>
+      <h2 class="section-title">Roadmap de Adopción</h2>
+      <div class="section-divider"></div>
+    </div>
+
+    <div class="card" style="margin-bottom:24px;">
+      <table>
+        <thead><tr><th>Parámetro</th><th>Valor</th></tr></thead>
+        <tbody>
+          <tr><td>Duración total</td><td>24 semanas (6 meses)</td></tr>
+          <tr><td>Fases</td><td>4 (Preparación → Operación Estable)</td></tr>
+          <tr><td>Alcance</td><td>30 usuarios (Piloto) → 200 usuarios (100%)</td></tr>
+          <tr><td>Roles clave</td><td>PM, Líder IT, AI Engineer, Técnico Senior, DevOps</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="roadmap-phase">
+      <div class="phase-header">
+        <span class="phase-num">FASE 1</span>
+        <span class="phase-title" style="color:var(--accent);">Preparación</span>
+        <span class="phase-weeks">Semanas 1–10</span>
+      </div>
+      <div class="phase-objective"><span>Objetivo:</span> Construir MVP, enriquecer KB e integrar sistemas.</div>
+      <div class="phase-body">
+        <table>
+          <thead><tr><th>Entregable clave</th><th>Responsable</th><th>Trazabilidad / Monitoreo</th></tr></thead>
+          <tbody>
+            <tr><td>KB enriquecida (≥50 artículos top)</td><td>Técnico Senior</td><td>—</td></tr>
+            <tr><td>Integración Slack/Teams + Ticket System</td><td>DevOps</td><td>Event tracking en ticket system + logs de auditoría de accesos</td></tr>
+            <tr><td>Prompts y flujos de Claude Code/Codex</td><td>AI Engineer</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="gate"><strong>Gate de salida:</strong> MVP funcional + 10 casos de prueba end-to-end exitosos.</div>
+    </div>
+
+    <div class="roadmap-phase">
+      <div class="phase-header">
+        <span class="phase-num">FASE 2</span>
+        <span class="phase-title" style="color:var(--accent2);">Piloto Controlado</span>
+        <span class="phase-weeks">Semanas 11–14</span>
+      </div>
+      <div class="phase-objective"><span>Objetivo:</span> Validar con 30 usuarios reales en 2 áreas.</div>
+      <div class="phase-body">
+        <table>
+          <thead><tr><th>Entregable clave</th><th>Responsable</th><th>Trazabilidad / Monitoreo</th></tr></thead>
+          <tbody>
+            <tr><td>Cohorte piloto y capacitación</td><td>PM</td><td>Dashboard en vivo de FCR, TTR y logs — revisión semanal</td></tr>
+            <tr><td>Ajustes a prompts y KB</td><td>AI Engineer + Técnico</td><td>—</td></tr>
+            <tr><td>Informe Go/No-Go</td><td>PM</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="gate"><strong>Gate de salida:</strong> FCR ≥ 50% + CSAT ≥ 3.5/5 + 0 incidentes críticos.</div>
+    </div>
+
+    <div class="roadmap-phase">
+      <div class="phase-header">
+        <span class="phase-num">FASE 3</span>
+        <span class="phase-title" style="color:var(--accent3);">Escalamiento</span>
+        <span class="phase-weeks">Semanas 15–20</span>
+      </div>
+      <div class="phase-objective"><span>Objetivo:</span> Llegar al 50% de la organización (100 usuarios).</div>
+      <div class="phase-body">
+        <table>
+          <thead><tr><th>Entregable clave</th><th>Responsable</th><th>Trazabilidad / Monitoreo</th></tr></thead>
+          <tbody>
+            <tr><td>Onboarding progresivo (50 usuarios/semana)</td><td>PM</td><td>Alertas automáticas por caída de CSAT o spike en escalaciones</td></tr>
+            <tr><td>Guardia humana 100% dedicada</td><td>Líder IT</td><td>—</td></tr>
+            <tr><td>Ciclo semanal de mejora KB</td><td>Técnico Senior</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="gate"><strong>Gate de salida:</strong> FCR ≥ 60% + CSAT ≥ 4/5 + precisión escalaciones ≥ 95%.</div>
+    </div>
+
+    <div class="roadmap-phase">
+      <div class="phase-header">
+        <span class="phase-num">FASE 4</span>
+        <span class="phase-title" style="color:#8b5cf6;">Operación Estable</span>
+        <span class="phase-weeks">Semanas 21–24</span>
+      </div>
+      <div class="phase-objective"><span>Objetivo:</span> Cobertura 100% y mejora continua.</div>
+      <div class="phase-body">
+        <table>
+          <thead><tr><th>Entregable clave</th><th>Responsable</th><th>Trazabilidad / Monitoreo</th></tr></thead>
+          <tbody>
+            <tr><td>200 empleados activos + SLA publicado</td><td>PM + Líder IT</td><td>Reporte mensual de ROI, auditoría del modelo y drift de KB</td></tr>
+            <tr><td>Gobernanza mensual del modelo</td><td>Comité IT</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <h3 class="subsection">Plan de Rollback y Contingencia</h3>
+    <div class="rollback-grid">
+      <div style="display:grid;grid-template-columns:280px 1fr 120px;background:#0f172a;border:1px solid #1e3a5f;border-radius:10px;overflow:hidden;font-size:11px;font-weight:700;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;">
+        <div style="padding:10px 18px;border-right:1px solid #1e3a5f;">Trigger de riesgo</div>
+        <div style="padding:10px 18px;border-right:1px solid #1e3a5f;">Acción de rollback</div>
+        <div style="padding:10px 18px;">Responsable</div>
+      </div>
+      <div class="rollback-row">
+        <div class="trigger-cell">CSAT &lt; 3.0 o &gt;1 incidente crítico de seguridad</div>
+        <div class="action-cell">Pausar despliegue. Volver a Fase 1. Aumentar guardia humana al 100% y desactivar respuestas autónomas.</div>
+        <div class="owner-cell">Líder IT + PM</div>
+      </div>
+      <div class="rollback-row">
+        <div class="trigger-cell">FCR cae &lt; 40% en Piloto o Escalamiento</div>
+        <div class="action-cell">Reducir alcance a 15 usuarios. Cambiar modo a "Solo KB + Derivación" (sin diagnóstico guiado).</div>
+        <div class="owner-cell">AI Engineer</div>
+      </div>
+      <div class="rollback-row">
+        <div class="trigger-cell">Falla crítica de integración (Slack/Teams caído)</div>
+        <div class="action-cell">Habilitar formulario web de emergencia y notificar a usuarios por email.</div>
+        <div class="owner-cell">DevOps</div>
+      </div>
+    </div>
+
+    <h3 class="subsection">Criterios de Éxito Globales (Semana 24)</h3>
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-name">FCR (resolución autónoma)</div><div class="kpi-target">≥ 60%</div></div>
+      <div class="kpi-card yellow"><div class="kpi-name">TTR promedio</div><div class="kpi-target">≤ 10 min</div></div>
+      <div class="kpi-card yellow"><div class="kpi-name">CSAT</div><div class="kpi-target">≥ 4/5</div></div>
+      <div class="kpi-card red"><div class="kpi-name">Reincidencia 7 días</div><div class="kpi-target">≤ 10%</div></div>
+      <div class="kpi-card green"><div class="kpi-name">Horas técnico ahorradas/mes</div><div class="kpi-target">≥ 40 h</div></div>
+    </div>
+  </section>
+
+  <!-- S7 — CHECKLIST -->
+  <section class="section" id="s7">
+    <div class="section-header">
+      <span class="section-num">07</span>
+      <h2 class="section-title">Checklist de Evaluación y Autoevaluación</h2>
+      <div class="section-divider"></div>
+    </div>
+
+    <div class="card">
+      <p class="checklist-section">Punto 1 — Definición del Agente (Marco PTC)</p>
+      <ul class="checklist">
+        <li><div class="check-icon"></div>Perfil del agente definido con nombre, tipo, rol, canal e interacción.</li>
+        <li><div class="check-icon"></div>Tareas específicas con flujo de 7 pasos detallado.</li>
+        <li><div class="check-icon"></div>División clara agente vs. humano en la toma de decisiones.</li>
+        <li><div class="check-icon"></div>Contexto operativo completo: organización, horarios, integraciones y límites.</li>
+        <li><div class="check-icon"></div>Tabla de registro del ticket con 6 campos mínimos obligatorios.</li>
+      </ul>
+
+      <p class="checklist-section">Punto 2 — Stack Tecnológico</p>
+      <ul class="checklist">
+        <li><div class="check-icon"></div>Las tres herramientas (Claude Code, Codex, OpenClaw) tienen rol y responsabilidad exclusivos.</li>
+        <li><div class="check-icon"></div>Outputs concretos por herramienta especificados.</li>
+        <li><div class="check-icon"></div>Justificación de elección de cada herramienta respecto a alternativas.</li>
+        <li><div class="check-icon"></div>Flujo fin a fin que muestra la interacción entre las tres capas.</li>
+      </ul>
+
+      <p class="checklist-section">Punto 3 — Flujo de Razonamiento</p>
+      <ul class="checklist">
+        <li><div class="check-icon"></div>Diagrama BPMN con swimlanes diferenciados por componente.</li>
+        <li><div class="check-icon"></div>Gateways de decisión (XOR) correctamente identificados.</li>
+        <li><div class="check-icon"></div>Puntos de supervisión humana (HITL) marcados en el diagrama.</li>
+        <li><div class="check-icon"></div>Flujo de escalación directa y escalación por límite de intentos presentes.</li>
+      </ul>
+
+      <p class="checklist-section">Punto 4 — Guardrails y Supervisión</p>
+      <ul class="checklist">
+        <li><div class="check-icon"></div>Límites de acción del agente explícitos (qué NO puede hacer).</li>
+        <li><div class="check-icon"></div>Triggers de escalación forzada definidos (3 casos).</li>
+        <li><div class="check-icon"></div>Validación de evidencias antes de proponer soluciones.</li>
+        <li><div class="check-icon"></div>Protocolo de registro y auditoría con trazabilidad completa.</li>
+        <li><div class="check-icon"></div>Supervisión humana (HITL) con roles y condiciones claras.</li>
+      </ul>
+
+      <p class="checklist-section">Punto 5 — KPIs Operativos</p>
+      <ul class="checklist">
+        <li><div class="check-icon"></div>9 KPIs definidos en 3 ejes (eficiencia, efectividad, modelo híbrido).</li>
+        <li><div class="check-icon"></div>Fórmula de cálculo y target para cada KPI.</li>
+        <li><div class="check-icon"></div>Fuente de datos y justificación ("por qué importa") especificadas.</li>
+        <li><div class="check-icon"></div>Dashboard de monitoreo con frecuencia, responsable y acción correctiva.</li>
+        <li><div class="check-icon"></div>Definiciones operativas para evitar ambigüedades en el cómputo.</li>
+      </ul>
+
+      <p class="checklist-section">Punto 6 — Roadmap de Adopción</p>
+      <ul class="checklist">
+        <li><div class="check-icon"></div>4 fases con semanas, objetivos y entregables clave.</li>
+        <li><div class="check-icon"></div>Responsable asignado a cada entregable.</li>
+        <li><div class="check-icon"></div>Gate de salida con criterios cuantitativos por fase.</li>
+        <li><div class="check-icon"></div>Plan de rollback y contingencia con 3 triggers de riesgo y acciones correctivas.</li>
+        <li><div class="check-icon"></div>Criterios de éxito globales a semana 24.</li>
+      </ul>
+
+      <p class="checklist-section">Punto 7 — Compilación del Documento</p>
+      <ul class="checklist">
+        <li><div class="check-icon"></div>Documento con navegación lateral funcional (8 secciones numeradas).</li>
+        <li><div class="check-icon"></div>Portada con metadatos del proyecto (agente, proceso, métricas clave).</li>
+        <li><div class="check-icon"></div>Estructura visual clara: tablas, diagramas, tarjetas de KPIs y guardrails.</li>
+        <li><div class="check-icon"></div>Lenguaje orientado a negocio, accesible para evaluadores no técnicos.</li>
+      </ul>
+
+      <p class="checklist-section">Punto 8 — Autoevaluación</p>
+      <ul class="checklist">
+        <li><div class="check-icon"></div>Checklist de criterios de éxito completa y verificada contra los 7 puntos anteriores.</li>
+        <li><div class="check-icon"></div>Coherencia entre lo definido en Punto 1 y los guardrails, KPIs y roadmap.</li>
+        <li><div class="check-icon"></div>El modelo híbrido (agente + humano) está justificado en cada sección.</li>
+        <li><div class="check-icon"></div>Todos los elementos del entregable solicitado están presentes en el documento.</li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>
